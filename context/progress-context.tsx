@@ -1,6 +1,9 @@
 "use client"
 
-import { createContext, useContext, useEffect, useState } from "react"
+import { createContext, useContext, useEffect, useState, useCallback } from "react"
+import { doc, getDoc, setDoc } from "firebase/firestore"
+import { db } from "@/lib/firebase"
+import { useAuth } from "@/context/auth-context"
 import { modules, badges, type Badge } from "@/lib/data"
 
 type ProgressContextType = {
@@ -11,6 +14,7 @@ type ProgressContextType = {
   moduleProgress: (moduleId: string) => number
   earnedBadges: Badge[]
   totalLessons: number
+  syncing: boolean
 }
 
 const ProgressContext = createContext<ProgressContextType | null>(null)
@@ -18,33 +22,80 @@ const ProgressContext = createContext<ProgressContextType | null>(null)
 const STORAGE_KEY = "se-learning-progress"
 
 export function ProgressProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useAuth()
   const [completedLessons, setCompletedLessons] = useState<string[]>([])
   const [mounted, setMounted] = useState(false)
+  const [syncing, setSyncing] = useState(false)
 
+  // Load progress: Firestore if logged in, localStorage otherwise
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      try {
-        setCompletedLessons(JSON.parse(stored))
-      } catch {
-        setCompletedLessons([])
+    if (authLoading) return
+
+    async function loadProgress() {
+      if (user) {
+        // Load from Firestore
+        try {
+          const ref = doc(db, "progress", user.uid)
+          const snap = await getDoc(ref)
+          if (snap.exists()) {
+            setCompletedLessons(snap.data().completedLessons ?? [])
+          } else {
+            // Migrate from localStorage if any
+            const stored = localStorage.getItem(STORAGE_KEY)
+            const local: string[] = stored ? JSON.parse(stored) : []
+            setCompletedLessons(local)
+            if (local.length > 0) {
+              await setDoc(ref, { completedLessons: local })
+            }
+          }
+        } catch {
+          setCompletedLessons([])
+        }
+      } else {
+        // Fallback to localStorage
+        const stored = localStorage.getItem(STORAGE_KEY)
+        if (stored) {
+          try {
+            setCompletedLessons(JSON.parse(stored))
+          } catch {
+            setCompletedLessons([])
+          }
+        }
       }
+      setMounted(true)
     }
-    setMounted(true)
-  }, [])
 
-  useEffect(() => {
-    if (mounted) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(completedLessons))
-    }
-  }, [completedLessons, mounted])
+    loadProgress()
+  }, [user, authLoading])
+
+  // Persist changes
+  const persist = useCallback(
+    async (lessons: string[]) => {
+      if (!mounted) return
+      if (user) {
+        setSyncing(true)
+        try {
+          await setDoc(doc(db, "progress", user.uid), { completedLessons: lessons })
+        } finally {
+          setSyncing(false)
+        }
+      } else {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(lessons))
+      }
+    },
+    [user, mounted]
+  )
 
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0)
 
   const toggleLesson = (lessonId: string) => {
-    setCompletedLessons((prev) =>
-      prev.includes(lessonId) ? prev.filter((id) => id !== lessonId) : [...prev, lessonId]
-    )
+    setCompletedLessons((prev) => {
+      const next = prev.includes(lessonId)
+        ? prev.filter((id) => id !== lessonId)
+        : [...prev, lessonId]
+      persist(next)
+      return next
+    })
   }
 
   const isCompleted = (lessonId: string) => completedLessons.includes(lessonId)
@@ -71,6 +122,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
         moduleProgress,
         earnedBadges,
         totalLessons,
+        syncing,
       }}
     >
       {children}

@@ -1,10 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { LayoutDashboard, BookOpen, Trophy, Code2 } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
+import { LayoutDashboard, BookOpen, Trophy, Code2, LogOut } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useProgress } from "@/context/progress-context"
+import { useAuth } from "@/context/auth-context"
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -14,7 +15,16 @@ const navItems = [
 
 export function Sidebar() {
   const pathname = usePathname()
+  const router = useRouter()
   const { globalProgress } = useProgress()
+  const { user, signOut } = useAuth()
+
+  const handleSignOut = async () => {
+    await signOut()
+    router.push("/login")
+  }
+
+  const firstName = user?.displayName?.split(" ")[0] ?? user?.email?.split("@")[0] ?? "Dev"
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-60 border-r border-border bg-card flex flex-col z-40">
@@ -53,8 +63,8 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Progress footer */}
-      <div className="p-4 border-t border-border">
+      {/* Progress */}
+      <div className="px-4 pb-3">
         <p className="text-xs text-muted-foreground mb-2">Progresso geral</p>
         <div className="h-1.5 bg-muted rounded-full overflow-hidden">
           <div
@@ -63,6 +73,28 @@ export function Sidebar() {
           />
         </div>
         <p className="text-xs text-muted-foreground mt-1.5">{globalProgress}% concluído</p>
+      </div>
+
+      {/* User */}
+      <div className="p-4 border-t border-border">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+            <span className="text-xs font-semibold text-primary">
+              {firstName.charAt(0).toUpperCase()}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-foreground truncate">{firstName}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+          </div>
+          <button
+            onClick={handleSignOut}
+            className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+            title="Sair"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </aside>
   )

@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
+import { AuthProvider } from "@/context/auth-context"
 import { ProgressProvider } from "@/context/progress-context"
-import { Sidebar } from "@/components/sidebar"
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 
@@ -17,14 +17,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <body className={`${inter.variable} font-sans antialiased bg-background text-foreground`}>
-        <ProgressProvider>
-          <div className="flex min-h-screen">
-            <Sidebar />
-            <main className="flex-1 ml-60 p-8 max-w-5xl">
-              {children}
-            </main>
-          </div>
-        </ProgressProvider>
+        <AuthProvider>
+          <ProgressProvider>
+            {children}
+          </ProgressProvider>
+        </AuthProvider>
       </body>
     </html>
   )

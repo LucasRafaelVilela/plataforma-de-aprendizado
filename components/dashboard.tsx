@@ -1,6 +1,7 @@
 "use client"
 
 import { useProgress } from "@/context/progress-context"
+import { useAuth } from "@/context/auth-context"
 import { getLevelInfo, modules } from "@/lib/data"
 import { BookCheck, Layers, TrendingUp, Award } from "lucide-react"
 import Link from "next/link"
@@ -9,7 +10,9 @@ import { NextLessonCard } from "@/components/next-lesson-card"
 
 export function Dashboard() {
   const { globalProgress, completedLessons, earnedBadges, totalLessons } = useProgress()
+  const { user } = useAuth()
   const level = getLevelInfo(globalProgress)
+  const firstName = user?.displayName?.split(" ")[0] ?? user?.email?.split("@")[0] ?? "dev"
 
   const levelColors: Record<string, string> = {
     blue: "text-blue-500",
@@ -29,7 +32,7 @@ export function Dashboard() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold text-foreground text-balance">Bom dia, dev.</h1>
+        <h1 className="text-2xl font-semibold text-foreground text-balance">Olá, {firstName}.</h1>
         <p className="text-muted-foreground mt-1">Continue de onde parou e evolua suas habilidades.</p>
       </div>
 
