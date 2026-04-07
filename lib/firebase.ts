@@ -23,4 +23,8 @@ if (typeof window !== "undefined") {
   db = getFirestore(app)
 }
 
+if (!process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+  throw new Error("Missing Firebase env variables")
+}
+
 export { auth, db }
