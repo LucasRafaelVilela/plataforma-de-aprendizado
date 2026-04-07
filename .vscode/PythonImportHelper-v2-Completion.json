@@ -1,0 +1,38 @@
+[
+    {
+        "label": "subprocess",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "subprocess",
+        "description": "subprocess",
+        "detail": "subprocess",
+        "documentation": {}
+    },
+    {
+        "label": "sys",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "sys",
+        "description": "sys",
+        "detail": "sys",
+        "documentation": {}
+    },
+    {
+        "label": "os",
+        "kind": 6,
+        "isExtraImport": true,
+        "importPath": "os",
+        "description": "os",
+        "detail": "os",
+        "documentation": {}
+    },
+    {
+        "label": "result",
+        "kind": 5,
+        "importPath": "scripts.install_firebase",
+        "description": "scripts.install_firebase",
+        "peekOfCode": "result = subprocess.run(\n    [\"pnpm\", \"add\", \"firebase@^11.6.0\"],\n    capture_output=True,\n    text=True\n)\nprint(\"STDOUT:\", result.stdout)\nprint(\"STDERR:\", result.stderr)\nprint(\"Return code:\", result.returncode)\nif result.returncode != 0:\n    sys.exit(1)",
+        "detail": "scripts.install_firebase",
+        "documentation": {}
+    }
+]
