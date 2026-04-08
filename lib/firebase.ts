@@ -1,6 +1,6 @@
-import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app"
-import { getAuth, type Auth } from "firebase/auth"
-import { getFirestore, type Firestore } from "firebase/firestore"
+import { initializeApp, getApps, getApp } from "firebase/app"
+import { getAuth } from "firebase/auth"
+import { getFirestore } from "firebase/firestore"
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -11,16 +11,15 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 }
 
-// Only initialize Firebase on the client side to avoid SSR/build errors
-// when environment variables are not available
-let app: FirebaseApp | undefined
-let auth: Auth | undefined
-let db: Firestore | undefined
-
-if (typeof window !== "undefined") {
-  app = getApps().length ? getApp() : initializeApp(firebaseConfig)
-  auth = getAuth(app)
-  db = getFirestore(app)
+// Lazy getter — initializes only when called (always on the client)
+function getApp_() {
+  return getApps().length ? getApp() : initializeApp(firebaseConfig)
 }
 
-export { auth, db }
+export function getFirebaseAuth() {
+  return getAuth(getApp_())
+}
+
+export function getFirebaseDb() {
+  return getFirestore(getApp_())
+}

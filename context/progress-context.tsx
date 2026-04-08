@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback } from "react"
 import { doc, getDoc, setDoc } from "firebase/firestore"
-import { db } from "@/lib/firebase"
+import { getFirebaseDb } from "@/lib/firebase"
 import { useAuth } from "@/context/auth-context"
 import { modules, badges, type Badge } from "@/lib/data"
 
@@ -35,12 +35,12 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         // Load from Firestore
         try {
-          const ref = doc(db, "progress", user.uid)
+          const ref = doc(getFirebaseDb(), "progress", user.uid)
           const snap = await getDoc(ref)
           if (snap.exists()) {
             setCompletedLessons(snap.data().completedLessons ?? [])
           } else {
-            // Migrate from localStorage if any
+            // Migra do localStorage se houver
             const stored = localStorage.getItem(STORAGE_KEY)
             const local: string[] = stored ? JSON.parse(stored) : []
             setCompletedLessons(local)
@@ -75,7 +75,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         setSyncing(true)
         try {
-          await setDoc(doc(db, "progress", user.uid), { completedLessons: lessons })
+          await setDoc(doc(getFirebaseDb(), "progress", user.uid), { completedLessons: lessons })
         } finally {
           setSyncing(false)
         }

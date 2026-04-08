@@ -9,7 +9,7 @@ import {
   updateProfile,
   type User,
 } from "firebase/auth"
-import { auth } from "@/lib/firebase"
+import { getFirebaseAuth } from "@/lib/firebase"
 
 type AuthContextType = {
   user: User | null
@@ -26,10 +26,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!auth) {
-      setLoading(false)
-      return
-    }
+    const auth = getFirebaseAuth()
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser)
       setLoading(false)
@@ -38,20 +35,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signIn = async (email: string, password: string) => {
-    if (!auth) throw new Error("Firebase Auth não inicializado")
-    await signInWithEmailAndPassword(auth, email, password)
+    await signInWithEmailAndPassword(getFirebaseAuth(), email, password)
   }
 
   const signUp = async (email: string, password: string, name: string) => {
-    if (!auth) throw new Error("Firebase Auth não inicializado")
+    const auth = getFirebaseAuth()
     const credential = await createUserWithEmailAndPassword(auth, email, password)
     await updateProfile(credential.user, { displayName: name })
     setUser({ ...credential.user, displayName: name })
   }
 
   const signOut = async () => {
-    if (!auth) return
-    await firebaseSignOut(auth)
+    await firebaseSignOut(getFirebaseAuth())
   }
 
   return (
