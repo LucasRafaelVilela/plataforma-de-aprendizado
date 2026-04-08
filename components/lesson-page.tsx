@@ -21,7 +21,7 @@ export function LessonPage({ module, lesson, prevLesson, nextLesson }: {
   prevLesson: Lesson | null
   nextLesson: Lesson | null
 }) {
-  const { isCompleted, toggleLesson } = useProgress()
+  const { isCompleted, completeLesson, syncing } = useProgress()
   const done = isCompleted(lesson.id)
 
   const colorMap: Record<string, { bg: string; text: string }> = {
@@ -91,19 +91,28 @@ export function LessonPage({ module, lesson, prevLesson, nextLesson }: {
         </a>
 
         <Button
-          onClick={() => toggleLesson(lesson.id)}
+          onClick={() => !done && completeLesson(lesson.id)}
+          disabled={done || syncing}
           variant={done ? "outline" : "default"}
-          className={cn("w-full gap-2", done && "text-green-600 border-green-500/50 hover:bg-green-500/10")}
+          className={cn(
+            "w-full gap-2",
+            done && "text-green-500 border-green-500/50 bg-green-500/10 cursor-default opacity-100"
+          )}
         >
-          {done ? (
+          {syncing ? (
+            <>
+              <CheckCircle2 className="w-4 h-4 animate-pulse" />
+              Salvando...
+            </>
+          ) : done ? (
             <>
               <CheckCircle2 className="w-4 h-4" />
-              Concluída — Desfazer
+              Concluida
             </>
           ) : (
             <>
               <CheckCircle2 className="w-4 h-4" />
-              Marcar como concluída
+              Marcar como concluida
             </>
           )}
         </Button>

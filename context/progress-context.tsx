@@ -8,7 +8,7 @@ import { modules, badges, type Badge } from "@/lib/data"
 
 type ProgressContextType = {
   completedLessons: string[]
-  toggleLesson: (lessonId: string) => void
+  completeLesson: (lessonId: string) => void
   isCompleted: (lessonId: string) => boolean
   globalProgress: number
   moduleProgress: (moduleId: string) => number
@@ -27,20 +27,19 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
   const [syncing, setSyncing] = useState(false)
 
-  // Load progress: Firestore if logged in, localStorage otherwise
+  // Carrega progresso: Firestore se logado, localStorage caso contrário
   useEffect(() => {
     if (authLoading) return
 
     async function loadProgress() {
       if (user) {
-        // Load from Firestore
         try {
           const ref = doc(getFirebaseDb(), "progress", user.uid)
           const snap = await getDoc(ref)
           if (snap.exists()) {
             setCompletedLessons(snap.data().completedLessons ?? [])
           } else {
-            // Migra do localStorage se houver
+            // Migra do localStorage se houver dados locais
             const stored = localStorage.getItem(STORAGE_KEY)
             const local: string[] = stored ? JSON.parse(stored) : []
             setCompletedLessons(local)
@@ -52,7 +51,6 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
           setCompletedLessons([])
         }
       } else {
-        // Fallback to localStorage
         const stored = localStorage.getItem(STORAGE_KEY)
         if (stored) {
           try {
@@ -68,7 +66,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     loadProgress()
   }, [user, authLoading])
 
-  // Persist changes
+  // Persiste alterações no Firestore ou localStorage
   const persist = useCallback(
     async (lessons: string[]) => {
       if (!mounted) return
@@ -88,15 +86,18 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
   const totalLessons = modules.reduce((acc, m) => acc + m.lessons.length, 0)
 
-  const toggleLesson = (lessonId: string) => {
-    setCompletedLessons((prev) => {
-      const next = prev.includes(lessonId)
-        ? prev.filter((id) => id !== lessonId)
-        : [...prev, lessonId]
-      persist(next)
-      return next
-    })
-  }
+  // Apenas marca como concluída — não permite desmarcar
+  const completeLesson = useCallback(
+    (lessonId: string) => {
+      setCompletedLessons((prev) => {
+        if (prev.includes(lessonId)) return prev // já concluída, ignora
+        const next = [...prev, lessonId]
+        persist(next)
+        return next
+      })
+    },
+    [persist]
+  )
 
   const isCompleted = (lessonId: string) => completedLessons.includes(lessonId)
 
@@ -116,7 +117,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
     <ProgressContext.Provider
       value={{
         completedLessons,
-        toggleLesson,
+        completeLesson,
         isCompleted,
         globalProgress,
         moduleProgress,
