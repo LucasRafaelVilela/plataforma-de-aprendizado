@@ -33,11 +33,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
 
     async function loadProgress() {
       if (user) {
-        console.log("[v0] loadProgress: usuário logado uid=", user.uid)
         try {
           const ref = doc(getFirebaseDb(), "progress", user.uid)
           const snap = await getDoc(ref)
-          console.log("[v0] loadProgress: snap.exists=", snap.exists(), snap.data())
           if (snap.exists()) {
             setCompletedLessons(snap.data().completedLessons ?? [])
           } else {
@@ -49,8 +47,7 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
               await setDoc(ref, { completedLessons: local })
             }
           }
-        } catch (err) {
-          console.log("[v0] loadProgress ERROR:", err)
+        } catch {
           setCompletedLessons([])
         }
       } else {
@@ -76,11 +73,9 @@ export function ProgressProvider({ children }: { children: React.ReactNode }) {
       if (user) {
         setSyncing(true)
         try {
-          console.log("[v0] persist: salvando no Firestore uid=", user.uid, "lessons=", lessons)
           await setDoc(doc(getFirebaseDb(), "progress", user.uid), { completedLessons: lessons })
-          console.log("[v0] persist: salvo com sucesso")
-        } catch (err) {
-          console.log("[v0] persist ERROR:", err)
+        } catch {
+          // falha silenciosa — dados ficam no estado local
         } finally {
           setSyncing(false)
         }
