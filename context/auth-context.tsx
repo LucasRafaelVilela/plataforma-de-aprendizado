@@ -11,6 +11,7 @@ import {
 } from "firebase/auth"
 import { getFirebaseAuth } from "@/lib/firebase"
 
+// auth-context: usa getFirebaseAuth() para inicialização lazy (evita SSR crash)
 type AuthContextType = {
   user: User | null
   loading: boolean
