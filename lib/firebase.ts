@@ -2,6 +2,8 @@ import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app"
 import { getAuth, type Auth } from "firebase/auth"
 import { getFirestore, type Firestore } from "firebase/firestore"
 
+console.log("API KEY:", process.env.NEXT_PUBLIC_FIREBASE_API_KEY)
+
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -18,13 +20,12 @@ let auth: Auth | undefined
 let db: Firestore | undefined
 
 if (typeof window !== "undefined") {
+  if (!process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+    throw new Error("Missing Firebase env variables")
+  }
   app = getApps().length ? getApp() : initializeApp(firebaseConfig)
   auth = getAuth(app)
   db = getFirestore(app)
-}
-
-if (!process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
-  throw new Error("Missing Firebase env variables")
 }
 
 export { auth, db }
